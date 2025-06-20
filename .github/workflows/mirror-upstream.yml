@@ -1,0 +1,46 @@
+name: Mirror from upstream intel/tinycbor
+
+on:
+  schedule:
+    # Run at 3 AM everyday
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+env:
+  UPSTREAM_REPO: https://github.com/intel/tinycbor.git
+
+jobs:
+  mirror:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Mirror upstream repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Add upstream remote
+        run: |
+          git remote add upstream ${{ env.UPSTREAM_REPO }}
+          git fetch upstream --all --tags
+      
+      - name: Sync all branches
+        run: |
+          # Get all upstream branches
+          for branch in $(git branch -r | grep upstream/ | grep -v HEAD | sed 's/upstream\///'); do
+            echo "Syncing branch: $branch"
+            if git show-ref --verify --quiet refs/heads/$branch; then
+              # Branch exists locally, update it
+              git checkout $branch
+              git reset --hard upstream/$branch
+            else
+              # Branch doesn't exist locally, create it
+              git checkout -b $branch upstream/$branch
+            fi
+            git push origin $branch
+          done
+      
+      - name: Sync tags
+        run: |
+          git push origin --tags
