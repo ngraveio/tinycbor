@@ -1,4 +1,4 @@
-name: Mirror from upstream intel/tinycbor
+name: Mirror upstream
 
 on:
   schedule:
@@ -11,7 +11,7 @@ env:
 
 jobs:
   mirror:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, polkadot-ngrave]
     permissions:
       contents: write
     steps:
