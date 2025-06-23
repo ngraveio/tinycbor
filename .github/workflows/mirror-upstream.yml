@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Mirror upstream repository
+      - name: Checkout repo
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
