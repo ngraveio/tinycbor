@@ -29,31 +29,29 @@ jobs:
       - name: Sync all branches
         run: |
           for branch in $(git branch -r | grep upstream/ | grep -v HEAD | sed 's/upstream\///'); do
-            echo "Checking branch: $branch"
+            echo "[CI] Checking branch: $branch"
 
+            # Check out the branch locally from origin or upstream
             if git show-ref --verify --quiet refs/heads/$branch; then
-              # Branch exists locally, check for divergence
               git checkout $branch
-              git fetch upstream $branch
-
-              LOCAL=$(git rev-parse $branch)
-              UPSTREAM=$(git rev-parse upstream/$branch)
-              BASE=$(git merge-base $branch upstream/$branch)
-
-              if [ "$LOCAL" = "$UPSTREAM" ]; then
-                echo "$branch is up to date with upstream."
-              elif [ "$LOCAL" = "$BASE" ]; then
-                echo "$branch is behind upstream. Fast-forwarding..."
-                git reset --hard upstream/$branch
-                git push origin $branch
-              else
-                echo "⚠️ WARNING: $branch has diverged from upstream. Skipping."
-              fi
+            elif git show-ref --verify --quiet refs/remotes/origin/$branch; then
+              git checkout -b $branch origin/$branch
             else
-              # Branch doesn't exist locally, create it from upstream
-              echo "Creating new local branch: $branch"
               git checkout -b $branch upstream/$branch
+            fi
+
+            LOCAL=$(git rev-parse $branch)
+            UPSTREAM=$(git rev-parse upstream/$branch)
+            BASE=$(git merge-base $branch upstream/$branch)
+
+            if [ "$LOCAL" = "$UPSTREAM" ]; then
+              echo "[CI] $branch is up to date with upstream."
+            elif [ "$LOCAL" = "$BASE" ]; then
+              echo "[CI] $branch is behind upstream. Fast-forwarding..."
+              git reset --hard upstream/$branch
               git push origin $branch
+            else
+              echo "[CI] ⚠️ WARNING: $branch has diverged from upstream. Skipping."
             fi
           done
       
