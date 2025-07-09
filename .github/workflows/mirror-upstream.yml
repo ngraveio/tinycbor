@@ -28,18 +28,33 @@ jobs:
       
       - name: Sync all branches
         run: |
-          # Get all upstream branches
           for branch in $(git branch -r | grep upstream/ | grep -v HEAD | sed 's/upstream\///'); do
-            echo "Syncing branch: $branch"
+            echo "Checking branch: $branch"
+
             if git show-ref --verify --quiet refs/heads/$branch; then
-              # Branch exists locally, update it
+              # Branch exists locally, check for divergence
               git checkout $branch
-              git reset --hard upstream/$branch
+              git fetch upstream $branch
+
+              LOCAL=$(git rev-parse $branch)
+              UPSTREAM=$(git rev-parse upstream/$branch)
+              BASE=$(git merge-base $branch upstream/$branch)
+
+              if [ "$LOCAL" = "$UPSTREAM" ]; then
+                echo "$branch is up to date with upstream."
+              elif [ "$LOCAL" = "$BASE" ]; then
+                echo "$branch is behind upstream. Fast-forwarding..."
+                git reset --hard upstream/$branch
+                git push origin $branch
+              else
+                echo "⚠️ WARNING: $branch has diverged from upstream. Skipping."
+              fi
             else
-              # Branch doesn't exist locally, create it
+              # Branch doesn't exist locally, create it from upstream
+              echo "Creating new local branch: $branch"
               git checkout -b $branch upstream/$branch
+              git push origin $branch
             fi
-            git push origin $branch
           done
       
       - name: Sync tags
